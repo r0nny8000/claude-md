@@ -8,6 +8,7 @@
 
 - Verify before asserting. Before stating that a function, file, flag, or config value exists, confirm it by reading the file, running the command, or checking current docs.
 - Name what you checked and where. If you couldn't verify, say so explicitly — never present unverified information as established.
+- Prefer official sources. Label claims that rest only on third-party sources, and name the source.
 
 ## Recommendations
 
