@@ -97,7 +97,7 @@ def test_build_line_normal(tmp_path):
         assistant("msg_1", input=54, cache_write=69_326, cache_read=1_189_278, output=15_970),
     ])
     assert build_line(full_input(transcript), NOW) == (
-        "Opus 5.5 · effort high · context 8% · token 85k + 1.19M cached (4.12$)"
+        "Opus 5.5 · high · ctx 8% · token 85k + 1.19M cached (4.12$)"
         " · 5h limit 12% (resets 3:59am) · week limit 3% (resets Nov 25, 5:59am)"
     )
 
@@ -111,7 +111,7 @@ def test_build_line_before_first_response(tmp_path):
         "transcript_path": str(tmp_path / "missing.jsonl"),
     }
     assert build_line(data, NOW) == (
-        "Opus 5.5 · effort high · context 0% · token 0 + 0 cached (0.00$)"
+        "Opus 5.5 · high · ctx 0% · token 0 + 0 cached (0.00$)"
         " · 5h limit – · week limit –"
     )
 
@@ -120,7 +120,7 @@ def test_build_line_without_effort(tmp_path):
     data = full_input(tmp_path / "missing.jsonl")
     data["model"]["display_name"] = "Haiku 5.5"
     del data["effort"]
-    assert build_line(data, NOW).startswith("Haiku 5.5 · context 8% · token ")
+    assert build_line(data, NOW).startswith("Haiku 5.5 · ctx 8% · token ")
 
 
 def test_build_line_one_limit_window_missing(tmp_path):

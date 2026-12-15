@@ -53,7 +53,7 @@ is in `CLAUDE.md`.
 
 My Claude Code status line, one line in this order:
 
-    Opus 5.5 · effort high · context 8% · token 85k + 1.19M cached (4.12$) · 5h limit 12% (resets 3:59am) · week limit 3% (resets Nov 25, 5:59am)
+    Opus 5.5 · high · ctx 8% · token 85k + 1.19M cached (4.12$) · 5h limit 12% (resets 3:59am) · week limit 3% (resets Nov 25, 5:59am)
 
 | Segment    | Meaning                                                                         |
 | ---------- | ------------------------------------------------------------------------------- |
