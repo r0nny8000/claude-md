@@ -1,4 +1,4 @@
-"""Claude Code status line: model, effort, context, session tokens, 5h and week limits.
+"""Claude Code status line: model, effort, context, session tokens, 5h, week and spend limits.
 
 Reads the status line JSON from stdin and prints one line. Field reference:
 https://code.claude.com/docs/en/statusline
@@ -10,8 +10,8 @@ from datetime import datetime
 from zoneinfo import ZoneInfo
 
 BERLIN = ZoneInfo("Europe/Berlin")
-# Hardcoded instead of strftime("%b %p"): the system locale is German, which
-# would give "Dez" for December and an empty string for am/pm.
+# Hardcoded instead of strftime("%b %a %p"): the system locale is German, which
+# would give "Dez" for December, "Mo" for Monday and an empty string for am/pm.
 MONTHS = [
     "Jan",
     "Feb",
@@ -26,6 +26,8 @@ MONTHS = [
     "Nov",
     "Dec",
 ]
+WEEKDAYS = ["mo", "tu", "we", "th", "fr", "sa", "su"]
+SPEND_PERIODS = {"daily": "1d", "weekly": "1w", "monthly": "1m"}
 
 
 def format_tokens(n):
@@ -36,13 +38,22 @@ def format_tokens(n):
     return f"{n / 1_000_000:.2f}M"
 
 
-def format_reset(resets_at, with_date=False):
+def format_reset(resets_at, with_weekday=False):
     t = datetime.fromtimestamp(resets_at, BERLIN)
     hour = t.hour % 12 or 12
     clock = f"{hour}:{t.minute:02d}{'am' if t.hour < 12 else 'pm'}"
-    if with_date:
-        return f"{MONTHS[t.month - 1]} {t.day}, {clock}"
+    if with_weekday:
+        return f"{WEEKDAYS[t.weekday()]} {clock}"
     return clock
+
+
+def time_left(resets_at, now, in_days=False):
+    # Rounded down, so the line never promises more time than is left.
+    minutes = int(resets_at - now.timestamp()) // 60
+    hours = minutes // 60
+    if in_days:
+        return f"{hours // 24}d {hours % 24}h left"
+    return f"{hours}h {minutes % 60}m left"
 
 
 def session_tokens(transcript_path):
@@ -75,14 +86,23 @@ def session_tokens(transcript_path):
     return new, cached
 
 
-def limit_window(label, window, with_date=False):
-    if not window:
-        return f"{label} –"
-    reset = format_reset(window["resets_at"], with_date)
-    return f"{label} {round(window['used_percentage'])}% ({reset})"
+def limit_window(label, window, now, weekly=False):
+    reset = format_reset(window["resets_at"], with_weekday=weekly)
+    left = time_left(window["resets_at"], now, in_days=weekly)
+    return f"{label} {round(window['used_percentage'])}% ({reset}, {left})"
 
 
-def build_line(data):
+def spend_window(spend, now):
+    # The gateway sends period a few minutes after used_percentage, so the
+    # line needs a label for the time in between.
+    label = SPEND_PERIODS.get(spend.get("period"), "spend")
+    reset = datetime.fromtimestamp(spend["resets_at"], BERLIN)
+    days_left = (reset.date() - now.date()).days
+    date = f"{MONTHS[reset.month - 1]} {reset.day}"
+    return f"{label} {round(spend['used_percentage'])}% ({date}, {days_left}d left)"
+
+
+def build_line(data, now=None):
     parts = [data["model"]["display_name"]]
 
     effort = (data.get("effort") or {}).get("level")
@@ -98,10 +118,20 @@ def build_line(data):
         f"token {format_tokens(new)} {format_tokens(cached)} ({cost:.2f}$)"
     )
 
+    # Subscriptions get five_hour and seven_day, a Claude apps gateway gets
+    # spend_limit; each window can also be absent on its own, so show only
+    # what is there.
+    now = now or datetime.now(BERLIN)
     limits = data.get("rate_limits") or {}
-    five_hour = limit_window("5h", limits.get("five_hour"))
-    week = limit_window("1w", limits.get("seven_day"), with_date=True)
-    parts.append(f"limits {five_hour} {week}")
+    windows = []
+    if limits.get("five_hour"):
+        windows.append(limit_window("5h", limits["five_hour"], now))
+    if limits.get("seven_day"):
+        windows.append(limit_window("1w", limits["seven_day"], now, weekly=True))
+    if limits.get("spend_limit"):
+        windows.append(spend_window(limits["spend_limit"], now))
+    if windows:
+        parts.append("limits " + " ".join(windows))
 
     return " · ".join(parts)
 

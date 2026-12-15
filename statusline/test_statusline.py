@@ -2,7 +2,7 @@ import json
 from datetime import datetime
 from zoneinfo import ZoneInfo
 
-from statusline import build_line, format_reset, format_tokens, session_tokens
+from statusline import build_line, format_reset, format_tokens, session_tokens, spend_window, time_left
 
 BERLIN = ZoneInfo("Europe/Berlin")
 
@@ -44,6 +44,26 @@ def full_input(transcript_path):
     }
 
 
+# 3h 12m before the five_hour reset in full_input
+NOV_NOW = datetime(2026, 11, 19, 0, 47, tzinfo=BERLIN)
+
+
+def test_time_left_in_hours():
+    assert time_left(epoch(2026, 11, 19, 3, 59), NOV_NOW) == "3h 12m left"
+    assert time_left(epoch(2026, 11, 19, 0, 59), NOV_NOW) == "0h 12m left"
+
+
+def test_time_left_in_days():
+    assert time_left(epoch(2026, 11, 25, 5, 59), NOV_NOW, in_days=True) == "6d 5h left"
+    assert time_left(epoch(2026, 11, 19, 4, 47), NOV_NOW, in_days=True) == "0d 4h left"
+
+
+def test_time_left_rounds_down():
+    now = datetime(2026, 11, 19, 0, 46, 10, tzinfo=BERLIN)
+    # 3h 12m 50s left
+    assert time_left(epoch(2026, 11, 19, 3, 59), now) == "3h 12m left"
+
+
 def test_format_tokens():
     assert format_tokens(0) == "0"
     assert format_tokens(950) == "950"
@@ -59,8 +79,9 @@ def test_format_reset_time_only_even_on_another_day():
     assert format_reset(epoch(2026, 11, 20, 15, 5)) == "3:05pm"
 
 
-def test_format_reset_with_date():
-    assert format_reset(epoch(2026, 11, 19, 3, 59), with_date=True) == "Nov 19, 3:59am"
+def test_format_reset_with_weekday():
+    assert format_reset(epoch(2026, 11, 19, 3, 59), with_weekday=True) == "th 3:59am"
+    assert format_reset(epoch(2026, 11, 23, 15, 0), with_weekday=True) == "mo 3:00pm"
 
 
 def test_format_reset_midnight_and_noon():
@@ -95,9 +116,9 @@ def test_build_line_normal(tmp_path):
     write_transcript(transcript, [
         assistant("msg_1", input=54, cache_write=69_326, cache_read=1_189_278, output=15_970),
     ])
-    assert build_line(full_input(transcript)) == (
+    assert build_line(full_input(transcript), now=NOV_NOW) == (
         "Opus 5.5 · high · ctx 8% · token 85k 1.19M (4.12$)"
-        " · limits 5h 12% (3:59am) 1w 3% (Nov 25, 5:59am)"
+        " · limits 5h 12% (3:59am, 3h 12m left) 1w 3% (we 5:59am, 6d 5h left)"
     )
 
 
@@ -111,7 +132,6 @@ def test_build_line_before_first_response(tmp_path):
     }
     assert build_line(data) == (
         "Opus 5.5 · high · ctx 0% · token 0 0 (0.00$)"
-        " · limits 5h – 1w –"
     )
 
 
@@ -125,6 +145,41 @@ def test_build_line_without_effort(tmp_path):
 def test_build_line_one_limit_window_missing(tmp_path):
     data = full_input(tmp_path / "missing.jsonl")
     del data["rate_limits"]["five_hour"]
-    assert build_line(data).endswith(
-        "· limits 5h – 1w 3% (Nov 25, 5:59am)"
+    assert build_line(data, now=NOV_NOW).endswith(
+        "· token 0 0 (4.12$) · limits 1w 3% (we 5:59am, 6d 5h left)"
+    )
+
+
+def spend(**fields):
+    return {"used_percentage": 50, "resets_at": epoch(2027, 1, 1, 1, 0), **fields}
+
+
+NOW = datetime(2026, 12, 15, 23, 8, tzinfo=BERLIN)
+
+
+def test_build_line_spend_limit_only(tmp_path):
+    # What a Claude apps gateway sends: no five_hour or seven_day window
+    data = full_input(tmp_path / "missing.jsonl")
+    data["rate_limits"] = {
+        "spend_limit": spend(used_usd=50.32, limit_usd=100, period="monthly"),
+    }
+    assert build_line(data, now=NOW).endswith(
+        "· token 0 0 (4.12$) · limits 1m 50% (Jan 1, 17d left)"
+    )
+
+
+def test_spend_label_per_period():
+    assert spend_window(spend(period="daily"), NOW).startswith("1d ")
+    assert spend_window(spend(period="weekly"), NOW).startswith("1w ")
+    assert spend_window(spend(period="monthly"), NOW).startswith("1m ")
+
+
+def test_spend_before_period_arrives():
+    assert spend_window(spend(), NOW) == "spend 50% (Jan 1, 17d left)"
+
+
+def test_spend_on_reset_day_and_over_limit():
+    now = datetime(2027, 1, 1, 0, 30, tzinfo=BERLIN)
+    assert spend_window(spend(used_percentage=103.6, period="monthly"), now) == (
+        "1m 104% (Jan 1, 0d left)"
     )

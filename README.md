@@ -53,13 +53,16 @@ is in `CLAUDE.md`.
 
 My Claude Code status line, one line in this order:
 
-    Opus 5.5 · high · ctx 8% · token 85k 1.19M (4.12$) · limits 5h 12% (3:59am) 1w 3% (Nov 25, 5:59am)
+    Opus 5.5 · high · ctx 8% · token 85k 1.19M (4.12$) · limits 5h 12% (3:59am, 3h 12m left) 1w 3% (we 5:59am, 6d 5h left)
 
 | Segment    | Meaning                                                                         |
 | ---------- | ------------------------------------------------------------------------------- |
 | token      | Session tokens: input + cache writes + output, then cache reads, summed from the transcript |
 | (4.12$)    | Claude Code's session cost estimate at API list prices, not a subscription bill |
-| limits     | 5h and 1w (week) plan usage limits; reset times in Europe/Berlin, date for 1w only |
+| limits     | 5h and 1w (week) plan usage limits; reset time in Europe/Berlin (weekday for 1w only) and time left, rounded down |
+| limits 1m  | Behind a Claude apps gateway: spend limit per period (1d, 1w, 1m), reset date and days left, e.g. `1m 50% (Jan 1, 17d left)` |
+
+Each limit window is shown only when Claude Code sends it; with none, the `limits` segment is left out.
 
 Setup: add this to `~/.claude/settings.json` (already in `history/settings.json`):
 
