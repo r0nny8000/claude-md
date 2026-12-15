@@ -36,11 +36,11 @@ def format_tokens(n):
     return f"{n / 1_000_000:.2f}M"
 
 
-def format_reset(resets_at, now, always_date=False):
+def format_reset(resets_at, with_date=False):
     t = datetime.fromtimestamp(resets_at, BERLIN)
     hour = t.hour % 12 or 12
     clock = f"{hour}:{t.minute:02d}{'am' if t.hour < 12 else 'pm'}"
-    if always_date or t.date() != now.astimezone(BERLIN).date():
+    if with_date:
         return f"{MONTHS[t.month - 1]} {t.day}, {clock}"
     return clock
 
@@ -75,14 +75,14 @@ def session_tokens(transcript_path):
     return new, cached
 
 
-def limit_segment(label, window, now, always_date=False):
+def limit_window(label, window, with_date=False):
     if not window:
         return f"{label} –"
-    reset = format_reset(window["resets_at"], now, always_date)
-    return f"{label} {round(window['used_percentage'])}% (resets {reset})"
+    reset = format_reset(window["resets_at"], with_date)
+    return f"{label} {round(window['used_percentage'])}% ({reset})"
 
 
-def build_line(data, now):
+def build_line(data):
     parts = [data["model"]["display_name"]]
 
     effort = (data.get("effort") or {}).get("level")
@@ -95,17 +95,16 @@ def build_line(data, now):
     new, cached = session_tokens(data.get("transcript_path"))
     cost = (data.get("cost") or {}).get("total_cost_usd") or 0
     parts.append(
-        f"token {format_tokens(new)} + {format_tokens(cached)} cached ({cost:.2f}$)"
+        f"token {format_tokens(new)} {format_tokens(cached)} ({cost:.2f}$)"
     )
 
     limits = data.get("rate_limits") or {}
-    parts.append(limit_segment("5h limit", limits.get("five_hour"), now))
-    parts.append(
-        limit_segment("week limit", limits.get("seven_day"), now, always_date=True)
-    )
+    five_hour = limit_window("5h", limits.get("five_hour"))
+    week = limit_window("1w", limits.get("seven_day"), with_date=True)
+    parts.append(f"limits {five_hour} {week}")
 
     return " · ".join(parts)
 
 
 if __name__ == "__main__":
-    print(build_line(json.load(sys.stdin), datetime.now(BERLIN)))
+    print(build_line(json.load(sys.stdin)))

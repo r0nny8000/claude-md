@@ -53,13 +53,13 @@ is in `CLAUDE.md`.
 
 My Claude Code status line, one line in this order:
 
-    Opus 5.5 · high · ctx 8% · token 85k + 1.19M cached (4.12$) · 5h limit 12% (resets 3:59am) · week limit 3% (resets Nov 25, 5:59am)
+    Opus 5.5 · high · ctx 8% · token 85k 1.19M (4.12$) · limits 5h 12% (3:59am) 1w 3% (Nov 25, 5:59am)
 
 | Segment    | Meaning                                                                         |
 | ---------- | ------------------------------------------------------------------------------- |
 | token      | Session tokens: input + cache writes + output, then cache reads, summed from the transcript |
 | (4.12$)    | Claude Code's session cost estimate at API list prices, not a subscription bill |
-| 5h / week  | Plan usage limits; reset times in Europe/Berlin                                  |
+| limits     | 5h and 1w (week) plan usage limits; reset times in Europe/Berlin, date for 1w only |
 
 Setup: add this to `~/.claude/settings.json` (already in `history/settings.json`):
 

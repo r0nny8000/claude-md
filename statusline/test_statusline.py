@@ -5,7 +5,6 @@ from zoneinfo import ZoneInfo
 from statusline import build_line, format_reset, format_tokens, session_tokens
 
 BERLIN = ZoneInfo("Europe/Berlin")
-NOW = datetime(2026, 11, 19, 1, 0, tzinfo=BERLIN)
 
 
 def epoch(*args):
@@ -52,27 +51,27 @@ def test_format_tokens():
     assert format_tokens(1_189_278) == "1.19M"
 
 
-def test_format_reset_today_shows_time_only():
-    assert format_reset(epoch(2026, 11, 19, 3, 59), NOW) == "3:59am"
+def test_format_reset_time_only():
+    assert format_reset(epoch(2026, 11, 19, 3, 59)) == "3:59am"
 
 
-def test_format_reset_other_day_adds_date():
-    assert format_reset(epoch(2026, 11, 20, 15, 5), NOW) == "Nov 20, 3:05pm"
+def test_format_reset_time_only_even_on_another_day():
+    assert format_reset(epoch(2026, 11, 20, 15, 5)) == "3:05pm"
 
 
-def test_format_reset_always_date():
-    assert format_reset(epoch(2026, 11, 19, 3, 59), NOW, always_date=True) == "Nov 19, 3:59am"
+def test_format_reset_with_date():
+    assert format_reset(epoch(2026, 11, 19, 3, 59), with_date=True) == "Nov 19, 3:59am"
 
 
 def test_format_reset_midnight_and_noon():
-    assert format_reset(epoch(2026, 11, 19, 0, 30), NOW) == "12:30am"
-    assert format_reset(epoch(2026, 11, 19, 12, 0), NOW) == "12:00pm"
+    assert format_reset(epoch(2026, 11, 19, 0, 30)) == "12:30am"
+    assert format_reset(epoch(2026, 11, 19, 12, 0)) == "12:00pm"
 
 
 def test_format_reset_uses_berlin_regardless_of_input_tz():
     # 02:59 UTC is 03:59 in Berlin (CET, UTC+1)
     utc_epoch = int(datetime(2026, 11, 19, 2, 59, tzinfo=ZoneInfo("UTC")).timestamp())
-    assert format_reset(utc_epoch, NOW) == "3:59am"
+    assert format_reset(utc_epoch) == "3:59am"
 
 
 def test_session_tokens_counts_each_message_once(tmp_path):
@@ -96,9 +95,9 @@ def test_build_line_normal(tmp_path):
     write_transcript(transcript, [
         assistant("msg_1", input=54, cache_write=69_326, cache_read=1_189_278, output=15_970),
     ])
-    assert build_line(full_input(transcript), NOW) == (
-        "Opus 5.5 · high · ctx 8% · token 85k + 1.19M cached (4.12$)"
-        " · 5h limit 12% (resets 3:59am) · week limit 3% (resets Nov 25, 5:59am)"
+    assert build_line(full_input(transcript)) == (
+        "Opus 5.5 · high · ctx 8% · token 85k 1.19M (4.12$)"
+        " · limits 5h 12% (3:59am) 1w 3% (Nov 25, 5:59am)"
     )
 
 
@@ -110,9 +109,9 @@ def test_build_line_before_first_response(tmp_path):
         "cost": {"total_cost_usd": 0},
         "transcript_path": str(tmp_path / "missing.jsonl"),
     }
-    assert build_line(data, NOW) == (
-        "Opus 5.5 · high · ctx 0% · token 0 + 0 cached (0.00$)"
-        " · 5h limit – · week limit –"
+    assert build_line(data) == (
+        "Opus 5.5 · high · ctx 0% · token 0 0 (0.00$)"
+        " · limits 5h – 1w –"
     )
 
 
@@ -120,12 +119,12 @@ def test_build_line_without_effort(tmp_path):
     data = full_input(tmp_path / "missing.jsonl")
     data["model"]["display_name"] = "Haiku 5.5"
     del data["effort"]
-    assert build_line(data, NOW).startswith("Haiku 5.5 · ctx 8% · token ")
+    assert build_line(data).startswith("Haiku 5.5 · ctx 8% · token ")
 
 
 def test_build_line_one_limit_window_missing(tmp_path):
     data = full_input(tmp_path / "missing.jsonl")
     del data["rate_limits"]["five_hour"]
-    assert build_line(data, NOW).endswith(
-        "· 5h limit – · week limit 3% (resets Nov 25, 5:59am)"
+    assert build_line(data).endswith(
+        "· limits 5h – 1w 3% (Nov 25, 5:59am)"
     )
