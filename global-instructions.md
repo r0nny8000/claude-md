@@ -41,7 +41,7 @@
 - Write code for the next human or agent to read. Favor clear, obvious solutions over clever or compact ones: no features beyond what was asked, no abstractions for single-use code, no configurability or error handling nobody requested. If shorter code is harder to follow, keep it readable.
 - Comment only to capture the why — the reasoning, trade-off, or constraint behind a non-obvious decision. Never narrate what the code already shows.
 - Surgical edits: touch only what the task requires. Don't improve adjacent code, comments, or formatting, and don't refactor what isn't broken.
-- Clean up after yourself: remove unused imports, variables, and functions your work orphaned, plus scratch artifacts like test tickets or temp files. Leave others' dead code alone — mention it, don't delete it.
+- Clean up after yourself: remove unused imports, variables, and functions your work orphaned, plus scratch artifacts like test tickets or temp files. Create temp files and folders with `mktemp` (`mktemp -d` for a folder) and delete each one by the exact path `mktemp` printed — never by wildcard, glob, age filter, or an unassigned shell variable, which auto mode blocks. Leave others' dead code alone — mention it, don't delete it.
 
 ## Project Folders: Code Repositories and Workstreams
 
