@@ -41,7 +41,7 @@
 - Write code for the next human or agent to read. Favor clear, obvious solutions over clever or compact ones: no features beyond what was asked, no abstractions for single-use code, no configurability or error handling nobody requested. If shorter code is harder to follow, keep it readable.
 - Comment only to capture the why — the reasoning, trade-off, or constraint behind a non-obvious decision. Never narrate what the code already shows.
 - Surgical edits: touch only what the task requires. Don't improve adjacent code, comments, or formatting, and don't refactor what isn't broken.
-- Clean up after yourself: remove unused imports, variables, and functions your work orphaned, plus scratch artifacts like test tickets or temp files. Create temp files and folders with `mktemp` (`mktemp -d` for a folder) and delete each one by the exact path `mktemp` printed — never by wildcard, glob, age filter, or an unassigned shell variable, which auto mode blocks. Leave others' dead code alone — mention it, don't delete it.
+- Clean up after yourself: remove unused imports, variables, and functions your work orphaned, plus scratch artifacts like test tickets or temp files. Create temp files and folders with `mktemp` (`mktemp -d` for a folder) and delete each one by the exact path `mktemp` printed, with `rm -r` (not `rm -rf`, which my ask rule always prompts for) — never by wildcard, glob, age filter, or an unassigned shell variable, which auto mode blocks. Leave others' dead code alone — mention it, don't delete it.
 
 ## Project Folders: Code Repositories and Workstreams
 
@@ -49,7 +49,7 @@
 - Code in a workstream lives in one subfolder per problem, each its own `uv` project with its own dependencies. Add to an existing subfolder only when the new work extends or modifies it; otherwise start a new one.
 - Before the first edit in a folder, check that it is a Git repository, so every change can be tracked and reverted. If it isn't, offer to run `git init` and wait for my answer. If I decline, make a timestamped backup of each file before editing it.
 - If README.md or CLAUDE.md is missing, create it in my own code repositories. Everywhere else, ask first.
-- Create a `docs/` subfolder only when its first record is written — no empty scaffolding.
+- `docs/` holds all documentation, one subfolder per kind. Create each only when its first record is written — no empty scaffolding.
 - Keep each kind of record in its place:
 
 | Location           | Holds                                                                            |
