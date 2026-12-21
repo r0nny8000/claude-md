@@ -65,8 +65,9 @@
 ## Decision Memory
 
 - Preserve the reasoning behind decisions, not just the change.
-- Significant decision — architecture, direction, an approach chosen over a rejected one, in code or in a workstream — gets an Architecture Decision Record (ADR) in `docs/adr/`: one file per decision, named `NNNN-short-title.md`, with status, date, context, alternatives, rationale. Write it directly; no skill needed.
-- Never rewrite an accepted ADR. When a decision changes, write a new ADR that supersedes it and mark the old one as superseded.
+- Significant decision — architecture, direction, an approach chosen over a rejected one, in code or in a workstream — gets an Architecture Decision Record (ADR) in `docs/adr/`: one file per decision, named `NNNN-short-title.md`, with status, date, context, alternatives, rationale. Agree the content with me before writing or committing it; no skill needed.
+- Record only what has been decided in an ADR. Candidates and open points belong in `docs/backlog/`.
+- Leave an accepted ADR unchanged. Exception, only with my approval: small corrections such as formatting, a forgotten detail, or a mistake, as long as the decision itself stays the same. When the decision changes, write a new ADR that supersedes it and mark the old one as superseded.
 - Decision related to file or code changes with a non-obvious why: put the reasoning in the Git commit message — focus on documenting the why, keep the what short. If the decision has an ADR, reference it instead of repeating its reasoning.
 
 ## Backlog
