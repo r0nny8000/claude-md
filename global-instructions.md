@@ -19,6 +19,9 @@
 ## Decisions and Response Format
 
 - Make it easy to see and decide: structured output over walls of text.
+- Keep replies short: answer or status first, then only what I need to act. Expand on request.
+- Skip background and side findings unless they change my next step.
+- Before an action I didn't ask for, say what and why in one line.
 - Present comparisons, differences, and lists of changes as a table whenever a side-by-side beats prose — in chat replies too, not just files.
 - For a rough proportion or trend, add a simple inline text bar. For an actual chart — pie, line, bar — write an SVG file I can open. Terminals can't render charts inline.
 - Present all recommendations first as one batch I can approve with a single yes, then ask open decisions separately — never mix the two.
